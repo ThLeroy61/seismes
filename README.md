@@ -43,45 +43,45 @@ Avec un cluster classique, le même traitement demanderait au minimum 1 driver e
 
 Le Job `pipeline_seismes` lance les trois notebooks à la suite, toutes les heures. Si une étape échoue, les suivantes ne se lancent pas, et je reçois un mail.
 
-![Job Databricks](docs/screenshots/03_job_graph.png)
-![Exécutions du Job](docs/screenshots/04_job_runs.png)
+![Job Databricks](docs/screenshots/job_batch_bronze.png)
+![Job Databricks](docs/screenshots/job_medaillon.png)
+![Exécutions du Job](docs/screenshots/job_medaillon_graph.png)
 
 **01_bronze** télécharge le flux des dernières 24 heures à chaque passage, et le flux des 30 derniers jours une fois par jour. Les dossiers de plus de 30 jours sont supprimés pour que le volume ne grossisse pas indéfiniment.
 
-![Bronze](docs/screenshots/02_bronze.png)
+![Bronze](docs/screenshots/bronze_1.png)
+![Bronze2](docs/screenshots/bronze_2.png)
 
 **02_silver** lit tout le bronze avec PySpark, garde pour chaque séisme sa version la plus récente (l'USGS révise parfois les magnitudes), retire ce qui n'est pas un séisme (tirs de carrière, explosions) et ajoute la région et des coordonnées 3D pour le clustering. Quelques `assert` arrêtent le Job si les données sont incohérentes. La table est documentée et taguée dans Unity Catalog.
 
 ![Table silver](docs/screenshots/05_silver_catalogue.png)
-![Historique Delta](docs/screenshots/06_historique_delta.png)
 
 **03_gold** crée `gold_seismes` et `gold_stats_regions`, puis les exporte en Parquet pour le notebook Colab.
-
-![Tables gold](docs/screenshots/07_gold_tables.png)
 
 Le notebook Colab lit l'export avec le SDK Databricks. Le jeton d'accès est dans les secrets Colab.
 
 ## Résultats
 
-Sur la période du ... au ..., ... lignes brutes donnent ... séismes uniques. Le plus fort : magnitude ..., ....
-
 ### Carte
 
 On retrouve la ceinture de feu du Pacifique. Les séismes les plus profonds sont dans les zones de subduction (Fidji-Tonga, Amérique du Sud, Japon).
 
-![Carte](docs/screenshots/08_carte_monde.png)
+![Carte](docs/screenshots/carte_monde.png)
 
 ### Gutenberg-Richter
 
 Au-dessus de 4,5, le nombre de séismes est divisé par 10 environ à chaque point de magnitude, ce qui correspond à la loi de Gutenberg-Richter. En dessous, la courbe creuse puis remonte vers 4,5. En séparant les séismes selon le réseau qui les publie, on voit pourquoi : les réseaux régionaux américains détectent tout dès 2,5, alors que le catalogue mondial n'est complet qu'à partir de 4,5 environ. C'est un biais de détection, pas un phénomène physique.
 
-![Gutenberg-Richter](docs/screenshots/09_gutenberg_richter.png)
-![Par catalogue](docs/screenshots/10_catalogues.png)
+![Gutenberg-Richter](docs/screenshots/gutenberg_richter.png)
 
-![Séismes par jour](docs/screenshots/11_activite_jour.png)
-![Régions](docs/screenshots/12_regions.png)
+### Autres graphiques
+
+![Séismes par jour](docs/screenshots/activite_jour.png)
+![Régions](docs/screenshots/regions.png)
 
 ### K-means
+
+Note : l'indice de Davies-Bouldin change au fur et à mesure que le dataset se remplit - L'indice peut ne pas être à jour dans le notebook
 
 Le clustering se fait uniquement sur la position des séismes, en coordonnées 3D pour que les points de part et d'autre de la longitude 180° soient bien considérés comme voisins. J'ai testé de 3 à 12 groupes avec l'indice de Davies-Bouldin (plus bas = mieux) :
 
@@ -91,7 +91,7 @@ Le clustering se fait uniquement sur la position des séismes, en coordonnées 3
 
 J'ai gardé k = 10. Les zones obtenues correspondent aux grandes régions sismiques.
 
-![Zones](docs/screenshots/13_zones_kmeans.png)
+![Zones](docs/screenshots/kmeans.png)
 
 ### Régression linéaire
 
@@ -99,13 +99,13 @@ J'ai essayé d'estimer la magnitude à partir de la façon dont le séisme a ét
 
 Sur 20 % des données gardées pour le test : erreur moyenne de 0,39 point de magnitude, R² de 0,68. C'est une estimation sur des séismes qui ont déjà eu lieu, pas une prévision.
 
-![Régression](docs/screenshots/14_regression.png)
+![Régression](docs/screenshots/linear.png)
 
 ### Probabilités par zone
 
-Pour finir, j'ai calculé pour chaque zone la probabilité d'avoir au moins un séisme M3+, M4+, M5+ ou M6+ dans les 7 jours, avec une loi de Poisson basée sur le rythme observé. C'est surtout un exercice : la loi suppose des séismes indépendants, ce qui est faux juste après un gros séisme à cause des répliques.
+Pour finir, j'ai calculé pour chaque zone la probabilité d'avoir au moins un séisme M3+, M4+, M5+ ou M6+ dans les 7 jours, avec une loi de Poisson basée sur le rythme observé. C'est surtout un test : la loi suppose des séismes indépendants, ce qui est faux juste après un gros séisme à cause des répliques.
 
-![Probabilités](docs/screenshots/15_probabilites.png)
+![Probabilités](docs/screenshots/probabilites.png)
 
 ## Limites
 
