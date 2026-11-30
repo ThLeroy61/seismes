@@ -1,0 +1,6 @@
+databricks-sdk
+pandas
+pyarrow
+numpy
+plotly
+scikit-learn
