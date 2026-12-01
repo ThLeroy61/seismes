@@ -1,7 +1,6 @@
 # Séismes en temps réel avec Databricks
 
 TP Outils Big Data dans le cloud, Mastère Big Data & IA.
-Auteur : ...
 
 Le projet récupère en continu les séismes publiés par l'USGS, les stocke et les nettoie dans Databricks, puis les analyse dans un notebook Colab (cartes, clustering, régression). Le pipeline tourne tout seul toutes les heures. Tout est fait avec des versions gratuites.
 
